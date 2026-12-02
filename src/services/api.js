@@ -91,8 +91,11 @@ async function peticionConToken(ruta, opciones = {}) {
 
     const datos = await respuesta.json()
 
-    if (!respuesta.ok) {
-        throw new Error(datos.error || `Error ${respuesta.status}`)
+        if (!respuesta.ok) {
+        const error = new Error(datos.error || `Error ${respuesta.status}`)
+        // En los errores 422 la API envía los mensajes de cada campo en "details"
+        error.detalles = datos.details || {}
+        throw error
     }
 
     return datos
@@ -115,4 +118,27 @@ export async function obtenerItems(busqueda = '', pagina = 1) {
 // Un solo item por su id
 export async function obtenerItem(id) {
     return peticionConToken(`/items/${id}`)
+}
+
+// Crea un item nuevo
+export async function crearItem(datos) {
+    return peticionConToken('/items', {
+        method: 'POST',
+        body: JSON.stringify(datos)
+    })
+}
+
+// Actualiza un item existente
+export async function actualizarItem(id, datos) {
+    return peticionConToken(`/items/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(datos)
+    })
+}
+
+// Elimina un item
+export async function eliminarItem(id) {
+    return peticionConToken(`/items/${id}`, {
+        method: 'DELETE'
+    })
 }
