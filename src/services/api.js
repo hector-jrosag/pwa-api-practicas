@@ -27,37 +27,7 @@ export async function obtenerToken(correo, licencia) {
 
 // Consulta los datos del alumno dueño del token
 export async function obtenerPerfil() {
-    // 1. Leer el token que guardamos en el Entregable 2
-    const token = localStorage.getItem('token')
-
-    if (!token) {
-        throw new Error('No hay token guardado. Inicia sesión primero.')
-    }
-
-    // 2. Pedir el perfil enviando el token en el header Authorization
-    const respuesta = await fetch(`${API_URL}/me`, {
-        method: 'GET',
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        }
-    })
-
-    const datos = await respuesta.json()
-
-    // 3. Si el token no sirve o expiró, lo borramos
-    if (respuesta.status === 401) {
-        localStorage.removeItem('token')
-        throw new Error('Tu token no es válido o ya expiró. Vuelve a iniciar sesión.')
-    }
-
-    // 4. Cualquier otro error
-    if (!respuesta.ok) {
-        throw new Error(datos.error || 'No se pudo consultar el perfil')
-    }
-
-    return datos
+    return peticionConToken('/me')
 }
 
 // Hace una petición a la API usando el token guardado.
@@ -69,14 +39,25 @@ async function peticionConToken(ruta, opciones = {}) {
         throw new Error('No hay token guardado. Inicia sesión primero.')
     }
 
-    const respuesta = await fetch(`${API_URL}${ruta}`, {
-        ...opciones,
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        }
-    })
+    let respuesta
+
+    try {
+        respuesta = await fetch(`${API_URL}${ruta}`, {
+            ...opciones,
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
+        })
+    } catch {
+        // fetch falla si no hay red y tampoco hay una copia guardada
+        throw new Error(
+            navigator.onLine
+                ? 'No se pudo conectar con la API. Intenta de nuevo.'
+                : 'Sin conexión y sin datos guardados para esta consulta.'
+        )
+    }
 
     // Token inválido o expirado
     if (respuesta.status === 401) {
@@ -91,7 +72,7 @@ async function peticionConToken(ruta, opciones = {}) {
 
     const datos = await respuesta.json()
 
-        if (!respuesta.ok) {
+    if (!respuesta.ok) {
         const error = new Error(datos.error || `Error ${respuesta.status}`)
         // En los errores 422 la API envía los mensajes de cada campo en "details"
         error.detalles = datos.details || {}

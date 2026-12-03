@@ -1,6 +1,7 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { obtenerItems, eliminarItem } from '../services/api.js'
+import { enLinea } from '../services/conexion.js'
 
 const emit = defineEmits(['ver-detalle', 'nuevo', 'editar', 'eliminado'])
 
@@ -60,13 +61,21 @@ async function borrar(item) {
     }
 }
 
+// Cuando vuelve Internet, pedimos la lista otra vez para ver datos nuevos
+watch(enLinea, (hayConexion) => {
+    if (hayConexion) {
+        cargarItems()
+    }
+})
+
 onMounted(cargarItems)
 </script>
 
 <template>
     <h2>Mis items</h2>
 
-    <button @click="emit('nuevo')">+ Nuevo item</button>
+    <button @click="emit('nuevo')" :disabled="!enLinea">+ Nuevo item</button>
+    <small v-if="!enLinea">Para crear, editar o eliminar necesitas conexión.</small>
 
     <form @submit.prevent="buscar">
         <input v-model="busqueda" type="search" placeholder="Buscar por nombre" />
@@ -95,8 +104,8 @@ onMounted(cargarItems)
                     <td>{{ item.quantity }}</td>
                     <td>
                         <button @click="emit('ver-detalle', item.id)">Ver detalle</button>
-                        <button @click="emit('editar', item)">Editar</button>
-                        <button @click="borrar(item)">Eliminar</button>
+                        <button @click="emit('editar', item)" :disabled="!enLinea">Editar</button>
+                        <button @click="borrar(item)" :disabled="!enLinea">Eliminar</button>
                     </td>
                 </tr>
             </tbody>
